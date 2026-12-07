@@ -1,6 +1,7 @@
 package org.lsposed.hiddenapibypass;
 
 import static org.hamcrest.core.StringContains.containsString;
+import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertNotEquals;
 import static org.junit.Assert.assertSame;
@@ -11,6 +12,8 @@ import android.content.pm.ApplicationInfo;
 import android.graphics.drawable.ClipDrawable;
 import android.os.Build;
 import android.os.Bundle;
+import android.os.Handler;
+import android.os.Message;
 
 import androidx.test.ext.junit.runners.AndroidJUnit4;
 import androidx.test.filters.SdkSuppress;
@@ -141,6 +144,54 @@ public class HiddenApiBypassTest {
     @Test
     public void HtestGetStaticFields() {
         assertTrue(HiddenApiBypass.getStaticFields(ApplicationInfo.class).stream().anyMatch(i -> i.getName().equals("HIDDEN_API_ENFORCEMENT_DEFAULT")));
+    }
+
+    public static class Sample {
+        private int value = 42;
+        private static Object shared = new Object();
+    }
+
+    @Test
+    public void ItestAppFields() throws ReflectiveOperationException {
+        Sample sample = new Sample();
+        List<Field> fields = HiddenApiBypass.getInstanceFields(Sample.class);
+        assertEquals(1, fields.size());
+        Field value = fields.get(0);
+        assertEquals("value", value.getName());
+        assertSame(Sample.class, value.getDeclaringClass());
+        assertSame(int.class, value.getType());
+        value.setAccessible(true);
+        assertEquals(42, value.getInt(sample));
+        value.setInt(sample, 7);
+        assertEquals(7, sample.value);
+
+        List<Field> statics = HiddenApiBypass.getStaticFields(Sample.class);
+        assertEquals(1, statics.size());
+        Field shared = statics.get(0);
+        assertEquals("shared", shared.getName());
+        assertSame(Sample.class, shared.getDeclaringClass());
+        assertSame(Object.class, shared.getType());
+        shared.setAccessible(true);
+        assertSame(Sample.shared, shared.get(null));
+    }
+
+    @Test
+    public void ItestSystemFieldTypes() throws ReflectiveOperationException {
+        Message message = Message.obtain();
+        Handler handler = new Handler(android.os.Looper.getMainLooper());
+        try {
+            Field target = HiddenApiBypass.getInstanceFields(Message.class).stream()
+                    .filter(field -> field.getName().equals("target"))
+                    .findFirst().orElseThrow(AssertionError::new);
+            assertSame(Message.class, target.getDeclaringClass());
+            assertSame(Handler.class, target.getType());
+            target.setAccessible(true);
+            target.set(message, handler);
+            assertSame(handler, message.getTarget());
+            assertSame(handler, target.get(message));
+        } finally {
+            message.recycle();
+        }
     }
 
     @Test
