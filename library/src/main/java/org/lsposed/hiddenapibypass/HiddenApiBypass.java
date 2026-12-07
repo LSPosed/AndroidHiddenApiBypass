@@ -414,9 +414,13 @@ public final class HiddenApiBypass {
     private static List<Field> getFieldsFromClassLoader(@NonNull Class<?> clazz, boolean wantStatic) {
         try {
             if (clazz.getClassLoader() != Object.class.getClassLoader()) {
-                return Arrays.stream(clazz.getDeclaredFields())
-                        .filter(field -> Modifier.isStatic(field.getModifiers()) == wantStatic)
-                        .collect(Collectors.toList());
+                List<Field> list = new ArrayList<>();
+                for (Field field : clazz.getDeclaredFields()) {
+                    if (Modifier.isStatic(field.getModifiers()) == wantStatic) {
+                        list.add(field);
+                    }
+                }
+                return list;
             }
             ensureFieldOffsets();
             Class<?> clonedClass = loadCloneClass(clazz);
