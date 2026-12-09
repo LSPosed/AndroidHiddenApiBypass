@@ -36,6 +36,9 @@ android {
     testOptions {
         targetSdk = 37
     }
+    sourceSets {
+        getByName("test").java.srcDir(rootProject.file("examples"))
+    }
     buildTypes {
         release {
             consumerProguardFiles("consumer-rules.pro")
@@ -56,6 +59,9 @@ android {
 dependencies {
     compileOnly(projects.stub)
     compileOnly(libs.androidx.annotation)
+    testImplementation(projects.stub)
+    testImplementation(libs.junit)
+    testImplementation(libs.robolectric)
     androidTestImplementation(libs.test.ext.junit)
     androidTestImplementation(libs.test.rules)
 }
