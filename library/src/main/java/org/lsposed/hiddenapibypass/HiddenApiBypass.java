@@ -534,4 +534,14 @@ public final class HiddenApiBypass {
         Helper.signaturePrefixes.clear();
         return setHiddenApiExemptions();
     }
+
+    /**
+     * Clear the cached field ClassLoaders.
+     * This should be called when the module is unloaded or reloaded to prevent memory leaks.
+     */
+    public static void clearFieldClassLoaders() {
+        synchronized (fieldClassLoaders) {
+            fieldClassLoaders.clear();
+        }
+    }
 }
